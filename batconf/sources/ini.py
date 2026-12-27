@@ -2,12 +2,13 @@ from functools import cached_property
 from typing import Literal, Protocol, Callable
 from logging import getLogger
 
-from configparser import ConfigParser
+from configparser import ConfigParser, NoOptionError, NoSectionError
 from pathlib import Path
 from enum import Enum, auto
 
 from .types import ConfigFileFormats, FileSourceP
 from .file import (
+    MissingDefaultEnvError,
     _MissingFileOption,
     FileLoaderP,
     missing_file_handlers as _missing_file_handlers,
@@ -195,7 +196,12 @@ class IniSource(FileSourceP):
         if self.__config_env is None:
             raw = self._raw_data
             if raw is not EmptyConfigParser:
-                self.__config_env = raw.get('batconf', 'default_env')
+                try:
+                    self.__config_env = raw.get('batconf', 'default_env')
+                except (NoOptionError, NoSectionError) as err:
+                    raise MissingDefaultEnvError(
+                        self._config_file_path
+                    ) from err
         return self.__config_env
 
     @_config_env.setter

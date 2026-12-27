@@ -90,3 +90,11 @@ def file_config_repr(self: FileConfigReprP) -> str:
         f'file_format={self._file_format}'
         ')'
     )
+
+
+class MissingDefaultEnvError(ValueError):
+    def __init__(self, file_path: Path) -> None:
+        super().__init__(
+            f'No [batconf] default_env in {file_path}. '
+            'Add it or pass config_env.'
+        )
