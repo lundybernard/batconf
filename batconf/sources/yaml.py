@@ -8,6 +8,7 @@ from logging import getLogger
 from pathlib import Path
 
 from .file import (
+    MissingDefaultEnvError,
     file_config_repr,
     missing_file_handlers as _missing_file_handlers,
 )
@@ -90,7 +91,12 @@ class YamlSource(FileSourceP):
         if self.__config_env is None:
             raw = self._raw_data
             if raw is not EmptyYamlConfig:
-                self.__config_env = raw['batconf']['default_env']
+                try:
+                    self.__config_env = raw['batconf']['default_env']
+                except (KeyError, TypeError) as err:
+                    raise MissingDefaultEnvError(
+                        self._config_file_path
+                    ) from err
         return self.__config_env
 
     @_config_env.setter

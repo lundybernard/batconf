@@ -1,3 +1,5 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from os import path
 
@@ -54,6 +56,30 @@ def _file_path(source_class, file_format):
 
 class FileSourceSignatureParityTests(TestCase):
     """All file sources accept the same FileSourceP constructor arguments."""
+
+    def test_missing_default_env(t):
+        cases = (
+            (TomlSource, 'config.toml', '[dev]', '[batconf]'),
+            (YamlSource, 'config.yaml', 'dev: {}', 'batconf: {}'),
+            (IniSource, 'config.ini', '[dev]', '[batconf]'),
+        )
+        with TemporaryDirectory() as directory:
+            for source, name, other, section in cases:
+                if source not in _ALL_SOURCES:
+                    continue
+                for content in ('', other, section):
+                    with t.subTest(name=name, content=content):
+                        path = Path(directory) / name
+                        path.write_text(content, encoding='utf-8')
+
+                        with t.assertRaises(ValueError) as caught:
+                            source(str(path)).get('host', 'app')
+
+                        t.assertEqual(
+                            str(caught.exception),
+                            f'No [batconf] default_env in {path}. '
+                            'Add it or pass config_env.',
+                        )
 
     def test_all_sources_accept_FileSourceP_args(t):
         for file_format in FILE_FORMATS:

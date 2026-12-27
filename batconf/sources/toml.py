@@ -6,6 +6,7 @@ from pathlib import Path
 from enum import Enum, auto
 
 from .file import (
+    MissingDefaultEnvError,
     _MissingFileOption,
     missing_file_handlers as _missing_file_handlers,
     file_config_repr,
@@ -102,8 +103,14 @@ class TomlSource(FileSourceP):
         if self._file_format != 'environments':
             return None
         if self.__config_env is None:
-            if self._raw_data is not EmptyConfigDict:
-                self.__config_env = self._raw_data['batconf']['default_env']
+            raw = self._raw_data
+            if raw is not EmptyConfigDict:
+                try:
+                    self.__config_env = raw['batconf']['default_env']
+                except KeyError as err:
+                    raise MissingDefaultEnvError(
+                        self._config_file_path
+                    ) from err
         return self.__config_env
 
     @_config_env.setter
