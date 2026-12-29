@@ -57,6 +57,21 @@ test instead of using the shared ``CFG``. This creates a fresh
             t.assertEqual(cfg.server.host, 'localhost')
 
 
+CLI Defaults and Source Priority
+--------------------------------
+
+When using :class:`~batconf.sources.argparse.NamespaceSource` before
+environment and file sources, a non-empty default in an argparse
+namespace takes priority even if the user omits the corresponding flag.
+To let the environment or config file provide a value when the flag is
+omitted, declare the default on the dataclass schema instead. Configure
+the argument parser with ``default=None`` (the usual argparse default) or
+``default=argparse.SUPPRESS``.
+
+An explicitly empty CLI string also falls through to the next source;
+it cannot be used to clear a lower-priority value.
+
+
 Custom Configuration Sources
 -----------------------------
 

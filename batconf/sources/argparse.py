@@ -11,6 +11,13 @@ class NamespaceSource(SourceInterfaceP):
     """A configuration source
     that retrieves values from an argparse.Namespace object.
 
+    A namespace value is used regardless of whether it was supplied on the
+    command line or set as an argparse default. If this source is placed
+    before environment or file sources, a non-empty parser default takes
+    precedence over those sources. Use a schema default instead, with
+    ``default=None`` or ``default=argparse.SUPPRESS`` in the parser, if lower
+    priority sources should be able to provide the value.
+
     parameters
     ----------
     namespace : argparse.Namespace:
@@ -18,9 +25,10 @@ class NamespaceSource(SourceInterfaceP):
 
     Examples
     --------
+    >>> import argparse
     >>> parser = argparse.ArgumentParser()
-    >>> parser.add_argument('--host', dest='root.host', default='localhost')
-    >>> args = parser.parse_args()
+    >>> _ = parser.add_argument('--host', dest='root.host', default=None)
+    >>> args = parser.parse_args(['--host', 'localhost'])
     >>> config = NamespaceSource(args)
     >>> config.get('root.host')
     'localhost'
