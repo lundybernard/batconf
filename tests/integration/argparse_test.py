@@ -1,9 +1,13 @@
 from unittest import TestCase
+from unittest.mock import patch
+from dataclasses import dataclass
 
 import batconf.sources.argparse as argparse_module
 from batconf.sources.argparse import NamespaceSource
 
-from argparse import ArgumentParser, Namespace
+from argparse import SUPPRESS, ArgumentParser, Namespace
+
+from batconf import Configuration, EnvSource, SourceList
 
 
 def argparser(cfg_path='root'):
@@ -54,6 +58,47 @@ class NamespaceSourceTests(TestCase):
         src = NamespaceSource(namespace)
         t.assertIsNone(src.get('root.command1.opt'))
         t.assertEqual(src.get('root.command2.opt'), 'co2')
+
+
+class SourcePriorityTests(TestCase):
+    @dataclass
+    class Schema:
+        host: str = 'from-schema'
+
+    def test_argparse_source_priority(t) -> None:
+        with patch.dict('os.environ', {'APP_HOST': 'from-env'}):
+            for default, args, expected in (
+                (None, [], 'from-env'),
+                (SUPPRESS, [], 'from-env'),
+                ('from-parser', [], 'from-parser'),
+                ('from-parser', ['--host', ''], 'from-env'),
+                (None, ['--host', '0'], '0'),
+                (None, ['--host', 'false'], 'false'),
+            ):
+                with t.subTest(default=default, args=args):
+                    parser = ArgumentParser()
+                    parser.add_argument(
+                        '--host', dest='app.host', default=default
+                    )
+                    sources = SourceList([
+                        NamespaceSource(parser.parse_args(args)),
+                        EnvSource(prefix=None),
+                    ])
+                    t.assertEqual(sources.get('host', 'app'), expected)
+                    cfg = Configuration(sources, t.Schema, path='app')
+                    t.assertEqual(cfg.host, expected)
+
+    def test_empty_sources_fall_back_to_schema(t) -> None:
+        parser = ArgumentParser()
+        parser.add_argument('--host', dest='app.host')
+        with patch.dict('os.environ', {'APP_HOST': ''}):
+            sources = SourceList([
+                NamespaceSource(parser.parse_args(['--host', ''])),
+                EnvSource(prefix=None),
+            ])
+            t.assertIsNone(sources.get('host', 'app'))
+            cfg = Configuration(sources, t.Schema, path='app')
+            t.assertEqual(cfg.host, 'from-schema')
 
 
 class NamespaceConfigDeprecationTests(TestCase):

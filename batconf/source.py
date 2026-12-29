@@ -21,7 +21,8 @@ del SourceInterface
 class SourceList:
     """An ordered list of configuration sources.
 
-    Sources are queried in order; the first non-``None`` value returned wins.
+    Sources are queried in order; the first non-empty string returned wins.
+    A source returning ``None`` or an empty string is treated as missing.
     ``None`` entries in the constructor sequence are silently filtered out,
     making it easy to conditionally include sources.
 
